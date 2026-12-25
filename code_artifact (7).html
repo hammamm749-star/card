@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>كل عام وأنتِ بألف خير يا أمي</title>
+
+  <!-- Google Fonts: Amiri for poetry & headings, Tajawal for UI -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================================================
+       1. Design Tokens & Reset
+       ========================================================================== */
+    :root {
+      --bg-ivory: #FAF6F0;
+      --bg-paper: #FFFDF9;
+      --burgundy: #7A1F2B;
+      --burgundy-dark: #5B141E;
+      --gold: #C59B43;
+      --gold-light: #E8CC82;
+      --charcoal: #2C2220;
+      --charcoal-soft: #5C4E4A;
+      --stamp-red: #B91C1C;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-ivory);
+      color: var(--charcoal);
+      font-family: 'Tajawal', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.6;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(197, 155, 67, 0.1) 0%, transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(122, 31, 43, 0.07) 0%, transparent 45%);
+    }
+
+    /* Decorative Canvas - Strictly non-blocking */
+    #sparkles-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .app-wrapper {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 16px 40px;
+    }
+
+    /* ==========================================================================
+       2. STAGE 1: Sealed Envelope
+       ========================================================================== */
+    #envelope-stage {
+      width: 100%;
+      max-width: 400px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      animation: fadeIn 0.5s ease forwards;
+    }
+
+    .top-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 18px;
+      margin-bottom: 28px;
+      border-radius: 999px;
+      background: rgba(197, 155, 67, 0.15);
+      border: 1px solid rgba(197, 155, 67, 0.5);
+      color: var(--burgundy);
+      font-size: 0.9rem;
+      font-weight: 700;
+      box-shadow: 0 2px 10px rgba(44, 34, 32, 0.05);
+    }
+
+    /* Envelope Container - Flat, reliable hitbox */
+    #envelope-box {
+      position: relative;
+      width: 100%;
+      max-width: 340px;
+      height: 225px;
+      background: linear-gradient(155deg, #FFFDF9 0%, #F4ECE0 100%);
+      border-radius: 16px;
+      border: 1.5px solid rgba(197, 155, 67, 0.55);
+      box-shadow:
+        0 20px 40px -12px rgba(44, 34, 32, 0.16),
+        inset 0 0 0 6px rgba(255, 253, 249, 0.75),
+        inset 0 0 0 7px rgba(197, 155, 67, 0.3);
+      cursor: pointer;
+      user-select: none;
+      overflow: hidden;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    #envelope-box:hover {
+      transform: translateY(-4px);
+      box-shadow:
+        0 24px 44px -12px rgba(44, 34, 32, 0.2),
+        inset 0 0 0 6px rgba(255, 253, 249, 0.8),
+        inset 0 0 0 7px rgba(197, 155, 67, 0.45);
+    }
+
+    #envelope-box:active {
+      transform: scale(0.98);
+    }
+
+    /* Decorative Flap SVG */
+    .envelope-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 128px;
+      pointer-events: none;
+      transform-origin: top center;
+      transition: transform 0.4s ease, opacity 0.4s ease;
+      z-index: 2;
+    }
+
+    #envelope-box.is-opening .envelope-flap {
+      transform: scaleY(-0.65);
+      opacity: 0.4;
+    }
+
+    /* Decorative Bottom Crease Lines */
+    .envelope-lines {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Recipient Text */
+    .envelope-recipient {
+      position: absolute;
+      bottom: 22px;
+      left: 16px;
+      right: 16px;
+      z-index: 3;
+      pointer-events: none;
+      font-family: 'Amiri', Georgia, serif;
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--charcoal);
+    }
+
+    /* Burgundy Wax Seal Button */
+    #wax-seal {
+      position: absolute;
+      top: 106px;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: 2px solid rgba(232, 204, 130, 0.75);
+      background: radial-gradient(circle at 32% 28%, #9B2E3D 0%, #7A1F2B 60%, #4E0E17 100%);
+      color: var(--gold-light);
+      font-family: 'Amiri', Georgia, serif;
+      font-size: 1.4rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 5;
+      box-shadow: 0 6px 18px rgba(44, 34, 32, 0.32);
+      animation: sealPulse 2.2s ease-in-out infinite;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    #envelope-box.is-opening #wax-seal {
+      animation: none;
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.5);
+    }
+
+    @keyframes sealPulse {
+      0%, 100% {
+        transform: translate(-50%, -50%) scale(1);
+        box-shadow: 0 6px 18px rgba(44, 34, 32, 0.32), 0 0 0 0 rgba(197, 155, 67, 0.45);
+      }
+      50% {
+        transform: translate(-50%, -50%) scale(1.07);
+        box-shadow: 0 8px 22px rgba(44, 34, 32, 0.36), 0 0 0 10px rgba(197, 155, 67, 0);
+      }
+    }
+
+    /* Primary Open Button */
+    #open-btn {
+      margin-top: 28px;
+      padding: 14px 30px;
+      border-radius: 999px;
+      border: 1.5px solid var(--gold);
+      background: linear-gradient(135deg, var(--burgundy) 0%, var(--burgundy-dark) 100%);
+      color: var(--bg-paper);
+      font-family: 'Tajawal', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 10px 24px -6px rgba(122, 31, 43, 0.4);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    #open-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 28px -6px rgba(122, 31, 43, 0.48);
+    }
+
+    #open-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* ==========================================================================
+       3. STAGE 2: Opened Greeting Card
+       ========================================================================== */
+    #card-stage {
+      display: none;
+      width: 100%;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    #card-stage.is-visible {
+      display: block;
+      animation: cardReveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes cardReveal {
+      from { opacity: 0; transform: translateY(18px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .card-sheet {
+      position: relative;
+      background-color: var(--bg-paper);
+      border-radius: 24px;
+      border: 1.5px solid rgba(197, 155, 67, 0.5);
+      padding: 32px 20px;
+      box-shadow:
+        0 22px 50px -15px rgba(44, 34, 32, 0.14),
+        0 4px 12px rgba(197, 155, 67, 0.08);
+      overflow: hidden;
+    }
+
+    .card-sheet::before {
+      content: '';
+      position: absolute;
+      inset: 8px;
+      border: 1px solid rgba(197, 155, 67, 0.26);
+      border-radius: 18px;
+      pointer-events: none;
+    }
+
+    @media (min-width: 640px) {
+      .card-sheet {
+        padding: 42px 36px;
+      }
+    }
+
+    /* Card Header */
+    .card-header {
+      text-align: center;
+      margin-bottom: 24px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .card-title {
+      font-family: 'Amiri', Georgia, serif;
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--burgundy);
+      line-height: 1.35;
+      margin-bottom: 8px;
+    }
+
+    .card-subtitle {
+      display: inline-block;
+      padding: 5px 16px;
+      border-radius: 999px;
+      background: rgba(197, 155, 67, 0.14);
+      border: 1px solid rgba(197, 155, 67, 0.4);
+      color: #8A661B;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .gold-divider {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 18px 0 0;
+    }
+
+    .gold-divider::before,
+    .gold-divider::after {
+      content: '';
+      height: 1px;
+      width: 65px;
+      background: linear-gradient(90deg, transparent, rgba(197, 155, 67, 0.65), transparent);
+    }
+
+    .gold-divider span {
+      color: var(--gold);
+      font-size: 0.9rem;
+    }
+
+    /* Poetry Frame */
+    .poetry-box {
+      position: relative;
+      z-index: 2;
+      background: linear-gradient(180deg, #FDF9F2 0%, #FFFDF9 50%, #FDF9F2 100%);
+      border: 1px solid rgba(197, 155, 67, 0.45);
+      border-radius: 18px;
+      padding: 20px 16px;
+      box-shadow: inset 0 0 0 4px rgba(255, 253, 249, 0.85), inset 0 0 0 5px rgba(197, 155, 67, 0.2);
+      font-family: 'Amiri', Georgia, serif;
+      font-size: 1.22rem;
+      line-height: 1.85;
+      color: var(--charcoal);
+    }
+
+    @media (min-width: 640px) {
+      .poetry-box {
+        padding: 26px 24px;
+        font-size: 1.32rem;
+      }
+    }
+
+    .verse-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2px;
+      padding: 8px 0;
+      border-bottom: 1px dashed rgba(197, 155, 67, 0.26);
+    }
+
+    .verse-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .hemistich-right {
+      text-align: right;
+    }
+
+    .hemistich-left {
+      text-align: left;
+    }
+
+    .verse-star {
+      display: none;
+      color: var(--gold);
+      font-size: 0.75rem;
+    }
+
+    @media (min-width: 640px) {
+      .verse-row {
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .hemistich-right {
+        text-align: left;
+      }
+
+      .hemistich-left {
+        text-align: right;
+      }
+
+      .verse-star {
+        display: inline;
+      }
+    }
+
+    .hl {
+      color: var(--burgundy);
+      font-weight: 700;
+    }
+
+    /* Lighthearted Callout Box */
+    .callout-box {
+      position: relative;
+      z-index: 2;
+      margin-top: 22px;
+      padding: 16px 20px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--burgundy) 0%, var(--burgundy-dark) 100%);
+      border: 1.5px solid rgba(197, 155, 67, 0.55);
+      color: var(--bg-paper);
+      text-align: center;
+      font-size: 1.05rem;
+      font-weight: 700;
+      box-shadow: 0 8px 20px -6px rgba(122, 31, 43, 0.35);
+    }
+
+    /* ==========================================================================
+       4. Interactive Medical Prescription Section
+       ========================================================================== */
+    .rx-pad {
+      position: relative;
+      z-index: 2;
+      margin-top: 24px;
+      padding: 20px 18px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #FFFDF9 0%, #F9F3E9 100%);
+      border: 1.5px dashed rgba(122, 31, 43, 0.38);
+      overflow: hidden;
+    }
+
+    .rx-watermark {
+      position: absolute;
+      left: 14px;
+      bottom: 4px;
+      font-family: 'Amiri', Georgia, serif;
+      font-size: 5rem;
+      font-weight: 700;
+      line-height: 1;
+      color: rgba(122, 31, 43, 0.06);
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .rx-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid rgba(122, 31, 43, 0.16);
+    }
+
+    .rx-patient {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--charcoal);
+      background: rgba(197, 155, 67, 0.12);
+      border-right: 3px solid var(--burgundy);
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+    }
+
+    .rx-title {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--burgundy);
+    }
+
+    .rx-tag {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--charcoal-soft);
+      background: rgba(197, 155, 67, 0.18);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    /* Realistic Red Ink Stamp */
+    .red-stamp {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      border: 3.5px solid var(--stamp-red);
+      color: var(--stamp-red);
+      background: rgba(185, 28, 28, 0.04);
+      box-shadow: inset 0 0 0 3px #FFFDF9, inset 0 0 0 5px var(--stamp-red);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: none;
+      user-select: none;
+      opacity: 0;
+      transform: rotate(-14deg) scale(2.4);
+      z-index: 5;
+    }
+
+    .red-stamp .stamp-top {
+      font-size: 0.72rem;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .red-stamp .stamp-line {
+      width: 56px;
+      height: 1px;
+      background: rgba(185, 28, 28, 0.6);
+      margin: 4px 0;
+    }
+
+    .red-stamp .stamp-bottom {
+      font-size: 0.66rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .rx-pad.is-stamped .red-stamp {
+      animation: stampSlam 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes stampSlam {
+      0% {
+        opacity: 0;
+        transform: rotate(-22deg) scale(2.4);
+      }
+      65% {
+        opacity: 0.96;
+        transform: rotate(-12deg) scale(0.92);
+      }
+      100% {
+        opacity: 0.9;
+        transform: rotate(-14deg) scale(1);
+      }
+    }
+
+    /* Revealed Medical Instructions */
+    .rx-list {
+      list-style: none;
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      transition: max-height 0.55s ease, opacity 0.45s ease 0.15s;
+    }
+
+    .rx-pad.is-stamped .rx-list {
+      max-height: 400px;
+      opacity: 1;
+    }
+
+    .rx-list li {
+      background: rgba(255, 253, 249, 0.92);
+      border: 1px solid rgba(197, 155, 67, 0.32);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: var(--charcoal);
+    }
+
+    .rx-list li:last-child {
+      margin-bottom: 0;
+    }
+
+    .rx-action {
+      text-align: center;
+      margin-top: 6px;
+    }
+
+    #stamp-btn {
+      width: 100%;
+      padding: 13px 20px;
+      border-radius: 12px;
+      border: none;
+      background-color: var(--stamp-red);
+      color: #FFFFFF;
+      font-family: 'Tajawal', sans-serif;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 16px -4px rgba(185, 28, 28, 0.4);
+      transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+
+    #stamp-btn:hover {
+      background-color: #991B1B;
+    }
+
+    #stamp-btn:active {
+      transform: scale(0.98);
+    }
+
+    .rx-pad.is-stamped #stamp-btn {
+      background-color: #166534;
+      box-shadow: 0 4px 12px -4px rgba(22, 101, 52, 0.35);
+      cursor: default;
+      margin-top: 12px;
+    }
+
+    /* ==========================================================================
+       5. Footer Signature & Reset Button
+       ========================================================================== */
+    .card-footer {
+      position: relative;
+      z-index: 2;
+      margin-top: 28px;
+      padding-top: 22px;
+      border-top: 1px solid rgba(197, 155, 67, 0.3);
+      text-align: center;
+    }
+
+    .signature {
+      font-family: 'Amiri', Georgia, serif;
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--burgundy);
+      margin-bottom: 20px;
+    }
+
+    #close-btn {
+      padding: 10px 24px;
+      border-radius: 999px;
+      border: 1px solid rgba(197, 155, 67, 0.55);
+      background-color: var(--bg-ivory);
+      color: var(--charcoal);
+      font-family: 'Tajawal', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+    }
+
+    #close-btn:hover {
+      background-color: rgba(197, 155, 67, 0.16);
+      color: var(--burgundy);
+    }
+
+    #close-btn:active {
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Non-blocking Canvas for Golden Sparkles & Rose Petals -->
+  <canvas id="sparkles-canvas" aria-hidden="true"></canvas>
+
+  <main class="app-wrapper">
+
+    <!-- ====================================================================
+         STAGE 1: SEALED ENVELOPE
+         ==================================================================== -->
+    <section id="envelope-stage">
+      <div class="top-badge">🎉 تهنئة رسمية — 44 عاماً ✨</div>
+
+      <div id="envelope-box" role="button" tabindex="0" aria-label="اضغطي لفتح الظرف">
+        <!-- Decorative Crease Lines -->
+        <svg class="envelope-lines" viewBox="0 0 340 225" preserveAspectRatio="none" aria-hidden="true">
+          <line x1="0" y1="225" x2="170" y2="118" stroke="#C59B43" stroke-opacity="0.32" stroke-width="1.2" />
+          <line x1="340" y1="225" x2="170" y2="118" stroke="#C59B43" stroke-opacity="0.32" stroke-width="1.2" />
+        </svg>
+
+        <!-- Top Triangular Flap -->
+        <svg class="envelope-flap" viewBox="0 0 340 128" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="flapGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#FFFDF9" />
+              <stop offset="100%" stop-color="#EFE4D2" />
+            </linearGradient>
+          </defs>
+          <path d="M0,0 L340,0 L170,118 Z" fill="url(#flapGrad)" stroke="#C59B43" stroke-opacity="0.5" stroke-width="1.2" />
+        </svg>
+
+        <!-- Wax Seal Button -->
+        <button id="wax-seal" type="button" aria-label="فتح الختم 44">44</button>
+
+        <!-- Front Recipient Text -->
+        <div class="envelope-recipient">إلى الغالية أمي جميلة</div>
+      </div>
+
+      <!-- Explicit Open Button -->
+      <button id="open-btn" type="button">اضغطي هنا لفتح الظرف ✉️</button>
+    </section>
+
+    <!-- ====================================================================
+         STAGE 2: OPENED GREETING CARD
+         ==================================================================== -->
+    <section id="card-stage">
+      <article class="card-sheet">
+
+        <!-- Header -->
+        <header class="card-header">
+          <h1 class="card-title">كل عام وأنتِ بألف خير يا أمي جميلة 🎂</h1>
+          <div class="card-subtitle">44 عاماً من الجمال والعطاء</div>
+          <div class="gold-divider" aria-hidden="true"><span>✦</span></div>
+        </header>
+
+        <!-- 8-Verse Poetry Section -->
+        <div class="poetry-box">
+          <div class="verse-row">
+            <p class="hemistich-right">أَيا أُمّي <span class="hl">جَميلَةُ</span> كُلَّ عامٍ</p>
+            <span class="verse-star" aria-hidden="true">✦</span>
+            <p class="hemistich-left">وَأَنتِ البَدرُ في أُفُقِ السُّرورِ</p>
+          </div>
+          <div class="verse-row">
+            <p class="hemistich-right">بِ<span class="hl">أَربَعَةٍ وَأَربَعينَ</span> تَزهو</p>
+            <span class="verse-star" aria-hidden="true">✦</span>
+            <p class="hemistich-left">حَياتُكِ بِالمَحَبَّةِ وَالحُبورِ</p>
+          </div>
+          <div class="verse-row">
+            <p class="hemistich-right">وَأَمّا والِدي الغالي <span class="hl">مُحَمَّدْ</span></p>
+            <span class="verse-star" aria-hidden="true">✦</span>
+            <p class="hemistich-left">فَتاجُ العِزِّ مَرفوعُ الحُضورِ</p>
+          </div>
+          <div class="verse-row">
+            <p class="hemistich-right">أُبارِكُ لِلكِرامِ بِكُلِّ وُدٍّ</p>
+            <span class="verse-star" aria-hidden="true">✦</span>
+            <p class="hemistich-left">بِلا دَمعٍ وَلا حُزنٍ كَبيرِ</p>
+          </div>
+          <div class="verse-row">
+            <p class="hemistich-right">وَلَكِنْ يا أَحِبّائي اسْمَعوني</p>
+            <span class="verse-star" aria-hidden="true">✦</span>
+            <p class="hemistich-left">نَصيحَةَ عالِمٍ فَطِنٍ خَبيرِ:</p>
+          </div>
+          <div class="verse-row">
+            <p class="hemistich-right">أَلا يا أَهلَ بَيتي خَفِّفوها</p>
+            <span class="verse-star" aria-hidden="true">✦</span>
+            <p class="hemistich-left"><span class="hl">دُهوناً</span> مِن <span class="hl">ثُلاثِيِّ</span> الشُّرورِ!</p>
+          </div>
+          <div class="verse-row">
+            <p class="hemistich-right">وَقُولا: يا إِلَهي في <span class="hl">الفَاينَل</span></p>
+            <span class="verse-star" aria-hidden="true">✦</span>
+            <p class="hemistich-left">نَجاحٌ دونَ <span class="hl">صَيفيٍّ</span> عَسيرِ</p>
+          </div>
+          <div class="verse-row">
+            <p class="hemistich-right">وَما هِيَ غَيرُ <span class="hl">عِشرينٍ</span> وَآتي</p>
+            <span class="verse-star" aria-hidden="true">✦</span>
+            <p class="hemistich-left">أُعَكِّرُ صَفوَكُم بَعدَ الشُّهورِ! 😄</p>
+          </div>
+        </div>
+
+        <!-- Highlighted Callout -->
+        <div class="callout-box">
+          ولا تقلقي.. كلها 20 يوم وبكون في خلقتك! 😄✈️
+        </div>
+
+        <!-- Interactive Medical Prescription Section -->
+        <section id="rx-pad" class="rx-pad">
+          <span class="rx-watermark" aria-hidden="true">℞</span>
+
+          <!-- Rotated Red Ink Stamp -->
+          <div class="red-stamp" aria-hidden="true">
+            <span class="stamp-top">مُعتمد طبياً ✓</span>
+            <span class="stamp-line"></span>
+            <span class="stamp-bottom">خالي من الصيفي</span>
+          </div>
+
+          <div class="rx-header">
+            <h2 class="rx-title">🩺 روشتة طبية عاجلة</h2>
+            <span class="rx-tag">وصفة معتمدة</span>
+          </div>
+
+          <div class="rx-patient">
+            المُوجَّهة إلى: الغالية جميلة والوالد الغالي محمد
+          </div>
+
+          <ul class="rx-list">
+            <li>1. تقليل الدهون الثلاثية وتقليل السكر (التزام يومي للحفاظ على الصحة والنشاط).</li>
+            <li>2. دعوة صادقة للنجاح بامتحانات الفاينل بدون صيفي (3 مرات يومياً، خصوصاً بعد كل صلاة).</li>
+            <li>3. تسميع مادة التاريخ لبراءة (جرعة يومية منتظمة لضمان العلامة الكاملة! 📚).</li>
+          </ul>
+
+          <div class="rx-action">
+            <button id="stamp-btn" type="button">اضغطي لاعتماد الروشتة الطبية 🩺</button>
+          </div>
+        </section>
+
+        <!-- Signature & Reset Button -->
+        <footer class="card-footer">
+          <p class="signature">همام محمد عيادات</p>
+          <button id="close-btn" type="button">إعادة إغلاق الظرف ✉️</button>
+        </footer>
+
+      </article>
+    </section>
+
+  </main>
+
+  <!-- Clean, Zero-Dependency Vanilla JavaScript -->
+  <script>
+    (function () {
+      'use strict';
+
+      var envelopeStage = document.getElementById('envelope-stage');
+      var cardStage = document.getElementById('card-stage');
+      var envelopeBox = document.getElementById('envelope-box');
+      var waxSeal = document.getElementById('wax-seal');
+      var openBtn = document.getElementById('open-btn');
+      var closeBtn = document.getElementById('close-btn');
+      var rxPad = document.getElementById('rx-pad');
+      var stampBtn = document.getElementById('stamp-btn');
+      var canvas = document.getElementById('sparkles-canvas');
+      var ctx = canvas.getContext('2d');
+
+      var isOpening = false;
+      var particles = [];
+      var animating = false;
+
+      // 1. Open Envelope Handler
+      function openEnvelope(event) {
+        if (event) {
+          event.stopPropagation();
+        }
+        if (isOpening) return;
+        isOpening = true;
+
+        envelopeBox.classList.add('is-opening');
+        launchSparkles();
+
+        setTimeout(function () {
+          envelopeStage.style.display = 'none';
+          cardStage.classList.add('is-visible');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          isOpening = false;
+        }, 400);
+      }
+
+      // 2. Close Envelope & Reset Stamp Handler
+      function closeEnvelope() {
+        cardStage.classList.remove('is-visible');
+        envelopeBox.classList.remove('is-opening');
+        rxPad.classList.remove('is-stamped');
+        stampBtn.disabled = false;
+        stampBtn.textContent = 'اضغطي لاعتماد الروشتة الطبية 🩺';
+        envelopeStage.style.display = 'flex';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      // 3. Medical Prescription Stamp Handler
+      function approvePrescription() {
+        rxPad.classList.add('is-stamped');
+        stampBtn.disabled = true;
+        stampBtn.textContent = 'تم اعتماد الروشتة بنجاح ✓';
+      }
+
+      // Attach Click & Keyboard Listeners
+      envelopeBox.addEventListener('click', openEnvelope);
+      waxSeal.addEventListener('click', openEnvelope);
+      openBtn.addEventListener('click', openEnvelope);
+      closeBtn.addEventListener('click', closeEnvelope);
+      stampBtn.addEventListener('click', approvePrescription);
+
+      envelopeBox.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openEnvelope(e);
+        }
+      });
+
+      // 4. Lightweight Falling Golden Sparkles & Petals
+      function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+
+      function launchSparkles() {
+        resizeCanvas();
+        particles = [];
+        var count = 38;
+        for (var i = 0; i < count; i++) {
+          var isPetal = Math.random() < 0.45;
+          particles.push({
+            isPetal: isPetal,
+            x: Math.random() * canvas.width,
+            y: -20 - Math.random() * 120,
+            vx: (Math.random() - 0.5) * 1.4,
+            vy: Math.random() * 1.8 + 1.2,
+            size: isPetal ? Math.random() * 6 + 5 : Math.random() * 3.5 + 2,
+            rot: Math.random() * Math.PI * 2,
+            rotSpeed: (Math.random() - 0.5) * 0.05,
+            sway: Math.random() * Math.PI * 2,
+            alpha: 0.9,
+            color: isPetal
+              ? (Math.random() < 0.5 ? '#9B2E3D' : '#D48A95')
+              : (Math.random() < 0.5 ? '#C59B43' : '#E8CC82')
+          });
+        }
+        if (!animating) {
+          animating = true;
+          drawSparkles();
+        }
+      }
+
+      function drawSparkles() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        var active = 0;
+
+        for (var i = 0; i < particles.length; i++) {
+          var p = particles[i];
+          p.sway += 0.04;
+          p.x += p.vx + Math.sin(p.sway) * 0.6;
+          p.y += p.vy;
+          p.rot += p.rotSpeed;
+
+          if (p.y > canvas.height * 0.72) {
+            p.alpha -= 0.018;
+          }
+
+          if (p.alpha > 0.02 && p.y < canvas.height + 25) {
+            active++;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.globalAlpha = Math.max(0, p.alpha);
+            ctx.fillStyle = p.color;
+
+            if (p.isPetal) {
+              ctx.beginPath();
+              ctx.ellipse(0, 0, p.size * 0.6, p.size, 0, 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              ctx.beginPath();
+              ctx.moveTo(0, -p.size);
+              ctx.lineTo(p.size * 0.65, 0);
+              ctx.lineTo(0, p.size);
+              ctx.lineTo(-p.size * 0.65, 0);
+              ctx.closePath();
+              ctx.fill();
+            }
+            ctx.restore();
+          }
+        }
+
+        if (active > 0) {
+          requestAnimationFrame(drawSparkles);
+        } else {
+          animating = false;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+    })();
+  </script>
+</body>
+</html>
